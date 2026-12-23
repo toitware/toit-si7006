@@ -88,13 +88,17 @@ class Driver:
     // ready. This is not compatible with registers_.read_bytes,
     // so we use write and read instead.  Since we don't really
     // know how long it will take, we do exponential backoff until
-    // we get a result.
+    // we get a result.  It takes at most 23ms.
     device_.write #[reg]
     time := 1
     while true:
       sleep --ms=time - 1
-      catch:
-        bytes := device_.read 3
+      bytes/ByteArray? := null
+      catch --unwind=(: time >= 64):
+        bytes = device_.read 3
+      if bytes:
+        // The device gives each result only once, so don't try again if it
+        // is wrong.
         check_crc_ bytes [0, 1] 2
         return BIG_ENDIAN.uint16 bytes 0
       time *= 2
@@ -107,7 +111,8 @@ class Driver:
   /// The current relative humidity measured by the sensor in percent.
   read_humidity -> float:
     code := get_measurement_ 0xf5
-    return ((125.0 * code) / 65536.0) - 6.0
+    // The result can be slightly outside of the range, see the data sheet.
+    return max 0.0 (min 100.0 (((125.0 * code) / 65536.0) - 6.0))
 
   /// Currently does nothing.
   on -> none:
