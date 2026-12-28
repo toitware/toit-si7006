@@ -19,7 +19,7 @@ import si7006
 main:
   sda := gpio.Pin 17
   scl := gpio.Pin 16
-  bus := i2c.Bus --sda=sda --scl=scl --frequency=frequency
+  bus := i2c.Bus --sda=sda --scl=scl
   device := bus.device si7006.I2C_ADDRESS
   driver := si7006.Driver device
   print "Firmware: $driver.firmware"
